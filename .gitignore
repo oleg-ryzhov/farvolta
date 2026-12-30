@@ -1,0 +1,8 @@
+# Downloaded source data and anything private
+data/
+*.local.json
+.env
+node_modules/
+dist/
+__pycache__/
+.venv/
