@@ -6,7 +6,7 @@
 
 **First demo:** a 300 × 300 m piece of Paphos old town, around the municipal market and the Ottoman baths. It must be recognisable to someone who knows it, solid to walk in, and smooth on a 2015 laptop.
 
-Status: planning. No app code yet. Data checked on 30 December 2026.
+Status: first walkable version built. Steps 0 to 2 are partly done and façades are still guessed. See the table in section 6. Data checked on 30 December 2026.
 
 ## 1. Decisions
 
@@ -125,7 +125,7 @@ AI proposes and evidence decides. A model may not invent a detail and mark it as
 - **Joining:** one link, no account. A room is private unless the owner opens it.
 - **Network:** each player sends position and direction about 15 times a second through a small relay server. Movement in between is smoothed.
 
-**Tools:** Python for building cities. TypeScript, Three.js and Vite for the game. A small WebSocket relay for multiplayer.
+**Tools:** Python for building cities. Plain JavaScript modules and Three.js for the game, with no build step, so a copy of the folder and any web server is enough to run it. A small WebSocket relay for multiplayer.
 
 ### Laptop budget
 
@@ -155,7 +155,14 @@ Each step ends with something to try. The next one starts only if the test passe
 | 5. Second city | The same command run on St. Petersburg | A walkable result with no hand fixes to the code |
 | 6. Fun | Hide and seek, or a scavenger hunt | People ask to play again |
 
-**The basic demo is steps 0 to 3.**
+**The basic demo is steps 0 to 3.** Where it stands:
+
+| Step | Done | Still open |
+|---|---|---|
+| 0. Data | Buildings, roads, trees, heights, roof colours, shop names | Street photos cannot be downloaded from the build machine yet |
+| 1. Grey town | Walking, collisions, open market lanes. 400 random runs never entered a building | Speed on the target laptop is not measured |
+| 2. Real from above | Roof type and colour measured per building, roads, squares, hillside, trees, the baths' domes | A local has not checked it. The ground is painted from map data, not from the aerial photo |
+| 3. Real façades | Façade recipes, local style guesses, the "fix this building" panel | No façade is checked against a photo or by a local yet |
 
 Step 5 decides whether this is a world or just one nice town. A first check is promising: central St. Petersburg has 3,846 buildings in about 10 km², 59% with a height or floor count, and at least 2,600 open street photos.
 

@@ -1,0 +1,50 @@
+{
+  "id": "paphos-old-town",
+  "name": "Paphos old town",
+  "lat": 34.77826,
+  "lon": 32.41999,
+  "size": 300,
+  "margin": 70,
+  "style": "mediterranean",
+  "aerial": {
+    "wms": "https://eservices.dls.moi.gov.cy/arcgis/services/BASEMAPS/Imagery_Orthophoto_2014_10cm/MapServer/WmsServer",
+    "layer": "0",
+    "credit": "Roof colours measured from 2014 aerial photo, Department of Lands and Surveys, Cyprus"
+  },
+  "canopies": [
+    "6214789e-dec5",
+    "d149f611-5344",
+    "03c0b4f2-4f30"
+  ],
+  "spawn": [
+    -41.1,
+    102.4,
+    -153
+  ],
+  "fixes": {
+    "2805c464-0851": {
+      "evidence": "aerial",
+      "floors": 1,
+      "material": "stone",
+      "wall": "#d3bd92",
+      "window": "none",
+      "shutters": false,
+      "balcony": false,
+      "ground": "home",
+      "awning": null,
+      "roof": "flat",
+      "domes": [
+        [
+          -51,
+          -80.4,
+          4.2
+        ],
+        [
+          -41.8,
+          -84.2,
+          4.2
+        ]
+      ]
+    }
+  }
+}

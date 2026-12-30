@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Farvolta old town</title>
+<meta name="claude:search" content="Farvolta is a first-person walk through a 3D model of Paphos old town, built from public map data. The player strolls market lanes and streets with keyboard, mouse, controller or touch, corrects building fronts, and runs a frame rate test. It looks like a light, sunny video game town. Also known as a city walking simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="3D view of the town"></canvas>
+<div id="hud" hidden>
+  <p id="place"><b id="street"></b><span id="fps"></span></p>
+  <p id="hint"></p>
+  <i id="dot"></i>
+</div>
+<main id="menu">
+  <h1>Farvolta</h1>
+  <p id="lead">A stroll through Paphos old town. Street layout and roof colours are measured. Most building fronts are still guesses.</p>
+  <button id="go" disabled>Building the town…</button>
+  <dl>
+    <div><dt>Walk</dt><dd>W A S D or arrow keys, Shift to run, Space to jump</dd></div>
+    <div><dt>Look</dt><dd>Mouse, or drag on a touch screen</dd></div>
+    <div><dt>Fix a building</dt><dd>Aim at it and press E</dd></div>
+    <div><dt>Controller</dt><dd>Sticks to move and look, RT to run, A to jump, X to fix</dd></div>
+  </dl>
+  <div class="row">
+    <label for="quality">Sharpness</label>
+    <select id="quality"><option value="540">Low, 540p</option><option value="720" selected>Normal, 720p</option><option value="1080">High, 1080p</option><option value="4000">Full screen resolution</option></select>
+    <button id="bench" class="quiet" disabled>Test my computer</button>
+  </div>
+  <p id="result" role="status"></p>
+  <button id="copyResult" class="quiet" hidden>Copy result</button>
+  <details><summary>Where the data comes from</summary><p id="credits"></p></details>
+</main>
+<aside id="fix" hidden aria-label="Fix this building">
+  <h2 id="fixName"></h2>
+  <p id="fixKnown"></p>
+  <form id="fixForm">
+    <label>Floors <input id="f-floors" type="number" min="1" max="12"></label>
+    <label>Walls <select id="f-material"><option value="plaster">Plaster</option><option value="stone">Stone</option></select></label>
+    <label>Wall colour <input id="f-wall" type="color"></label>
+    <label>Ground floor <select id="f-ground"><option value="shop">Shops</option><option value="home">Door and windows</option></select></label>
+    <label>Windows <select id="f-window"><option value="plain">Square</option><option value="arched">Arched</option><option value="none">None</option></select></label>
+    <label>Shutters <input id="f-shutters" type="checkbox"></label>
+    <label>Shutter and door colour <input id="f-accent" type="color"></label>
+    <label>Balconies <input id="f-balcony" type="checkbox"></label>
+    <label>Awnings <input id="f-awningOn" type="checkbox"></label>
+    <label>Awning colour <input id="f-awning" type="color"></label>
+  </form>
+  <button id="fixDone">Done, keep walking</button>
+  <div class="row"><button id="fixUndo" class="quiet">Undo my fix</button><button id="fixCopy" class="quiet">Copy all my fixes</button></div>
+  <p id="fixNote" role="status"></p>
+</aside>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+:root{--sea:#0e3d4d;--sea2:#17566a;--ink:#fff;--soft:#c5dbe1;--pink:#d81b72}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:#cfe0e4;color:var(--ink);font:16px/1.5 Commissioner,"Segoe UI",system-ui,sans-serif;overflow:hidden;color-scheme:dark}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#menu,#fix{position:fixed;background:var(--sea);overflow:auto;padding:24px}
+#menu{left:0;top:0;bottom:0;width:min(400px,100%)}
+#fix{right:0;top:0;bottom:0;width:min(340px,100%)}
+h1{font-size:48px;line-height:1.05;margin:0 0 12px;font-weight:700}
+h2{font-size:24px;line-height:1.15;margin:0 0 8px}
+p{margin:0 0 16px;color:var(--soft)}
+button,select,input{font:inherit;min-height:44px}
+button{border:0;border-radius:6px;padding:0 18px;background:var(--pink);color:#fff;font-weight:600;cursor:pointer}
+button:hover{filter:brightness(1.12)}button:disabled{opacity:.7;cursor:progress}
+.quiet{background:var(--sea2)}
+#go,#fixDone{width:100%;min-height:54px;font-size:18px}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+dl{margin:22px 0}dl div{padding:9px 0;border-top:1px solid var(--sea2)}dt{font-weight:600}dd{margin:0;color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}
+select,input[type=number]{background:var(--sea2);color:#fff;border:0;border-radius:6px;padding:0 10px}
+#result{white-space:pre-line;color:#fff}
+#credits{font-size:14px;margin-top:8px;white-space:pre-line}summary{cursor:pointer;min-height:32px}
+form{margin:0 0 16px}form label{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:50px;border-top:1px solid var(--sea2)}
+input[type=number]{width:84px}input[type=color]{width:64px;padding:4px;background:var(--sea2);border:0;border-radius:6px}input[type=checkbox]{width:24px;min-height:24px;accent-color:var(--pink)}
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud p{position:absolute;margin:0;background:rgba(14,61,77,.86);color:#fff;padding:7px 12px;border-radius:6px}
+#place{left:16px;top:16px;display:flex;gap:14px}#fps{color:var(--soft);font-variant-numeric:tabular-nums}
+#hint{left:50%;bottom:20px;transform:translateX(-50%);max-width:calc(100% - 32px);text-align:center}#hint:empty{display:none}
+#dot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.45)}
