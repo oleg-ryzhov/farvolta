@@ -1,0 +1,4 @@
+# The game is in web/. There is nothing to build.
+[build]
+  publish = "web"
+  command = ""

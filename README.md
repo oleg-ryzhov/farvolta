@@ -24,13 +24,15 @@ You need Python 3 and a current browser.
 python -m http.server 8000 --directory web
 ```
 
-Then open http://localhost:8000. It works without a key, but Google then shows photos in negative colours and movement jumps from photo to photo.
+Then open http://localhost:8000. The online version is at https://farvolta.netlify.app and updates itself with every change to `main`.
+
+The game works without a key, but Google then shows photos in negative colours and movement jumps from photo to photo.
 
 ## Get a Google key
 
 1. Open the [Google Cloud console](https://console.cloud.google.com/), create a project and turn on billing. Google asks for a payment card.
 2. Turn on **Maps JavaScript API** and **Map Tiles API**. The first finds photos, the second delivers them for smooth movement.
-3. Create an API key. Restrict it to those two APIs and to the web addresses you use, such as `http://localhost:8000/*`.
+3. Create an API key. Restrict it to those two APIs and to the web addresses you use, such as `https://farvolta.netlify.app/*` and `http://localhost:8000/*`.
 4. Under Quotas, limit Street View tiles to 3,200 a day. That keeps a whole month inside the free amount.
 5. In the game, open **Google key**, paste the key and save.
 
