@@ -6,7 +6,7 @@ Farvolta shows real Google Street View photos, always the newest ones, and lets 
 
 The name is *far* + *volta* (βόλτα), Greek for an evening stroll.
 
-**Status:** walking works for one person in Paphos and central St. Petersburg. Walking together comes next. See [PLAN.md](PLAN.md).
+**Status:** you can walk around Paphos and central St. Petersburg, alone or together. See [PLAN.md](PLAN.md).
 
 ## How it works
 
@@ -32,7 +32,7 @@ Then open http://localhost:8000. It works without a key, but Google then shows p
 2. Turn on **Maps JavaScript API** and **Map Tiles API**. The first finds photos, the second delivers them for smooth movement.
 3. Create an API key. Restrict it to those two APIs and to the web addresses you use, such as `http://localhost:8000/*`.
 4. Under Quotas, limit Street View tiles to 3,200 a day. That keeps a whole month inside the free amount.
-5. In the game, open **Google key and family link**, paste the key and save.
+5. In the game, open **Google key**, paste the key and save.
 
 Google's price list gives 100,000 free tiles a month, then $2 per 1,000 (checked December 2026). One photo takes about 18 tiles, so that is roughly 50 km of walking. Each browser stops by itself at 45,000 tiles a month and switches to the simpler viewer.
 
@@ -42,7 +42,17 @@ Google says these tiles are for "specific imagery visualization use cases", so i
 
 The invisible walls come from a map and can be a few metres off. Step sideways, open the menu, and move **Wall depth** until shopfronts stand straight where they meet the ground. Parked cars, lamp posts and awnings always look a little smeared from the side, because the map does not know them.
 
-**Never put a key in this repository.** It stays in your browser. "Copy a link for family" puts it in the link, so send that link only to people you trust.
+**Never put a key in this repository.** It stays in your browser. The invite link contains it too, so send that link only to people you trust. Everyone in a room uses the same free amount.
+
+## Walk together
+
+1. In the menu, enter your name and press **Invite someone**. The link is copied.
+2. Send it. Whoever opens it appears next to you. No account, no installation, up to 8 people.
+3. They press **Follow** (F), and from then on they only need to look around.
+
+For talking, use a normal phone or video call at the same time. Keep the page open: the room closes when the person who invited leaves.
+
+Browsers connect directly to each other, which means they learn each other's internet address. The free [PeerJS](https://peerjs.com) service introduces them and does not get your position or key. It is run by volunteers, so it can be down at times.
 
 ## Controls
 
@@ -51,6 +61,7 @@ The invisible walls come from a map and can be a few metres off. Step sideways, 
 | Walk | W A S D | Left stick | Left half |
 | Look | Mouse or arrow keys | Right stick | Right half |
 | Run | Shift | RT | Drag further |
+| Follow, go to, wave | F, J, G | | Buttons |
 | Show the invisible walls (simple viewer only) | B | X | |
 
 ## Add a town
@@ -73,5 +84,7 @@ Copy a file in `towns/`, change the box (west, south, east, north) and the start
 | `data/` | Downloads, not stored in git |
 
 ## Data credits
+
+Connections use PeerJS (MIT licence, in `web/vendor/`).
 
 Photos: Google Street View and its contributors, shown live and never saved. Collision maps contain data from © OpenStreetMap contributors and are available under the [Open Database License](https://opendatacommons.org/licenses/odbl/), with buildings from Overture Maps Foundation and its sources.

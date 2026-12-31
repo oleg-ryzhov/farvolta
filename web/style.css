@@ -17,3 +17,5 @@ summary{cursor:pointer;min-height:44px;font-weight:600;line-height:44px}details 
 #hint{left:50%;bottom:44px;transform:translateX(-50%);text-align:center}#hint:empty{display:none}
 #credit{position:fixed;left:0;right:0;bottom:0;margin:0;padding:4px 10px;display:flex;justify-content:space-between;gap:12px;color:#fff;font:13px/1.4 Roboto,Arial,sans-serif;text-shadow:0 0 3px #000,0 0 3px #000;pointer-events:none}#credit b{font-size:16px;font-weight:500}#credit a{color:#fff;pointer-events:auto}
 input[type=range]{padding:0;background:none;accent-color:var(--pink)}#depthBox p{font-size:14px;margin-top:2px}
+#company{margin:22px 0;padding-top:18px;border-top:1px solid var(--sea2)}h2{font-size:22px;line-height:1.2;margin:0 0 12px}#company .row{margin:12px 0}#company p:empty{display:none}#company p{margin:0 0 10px}
+#buttons{position:absolute;left:16px;top:70px;display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100% - 32px)}#buttons button{pointer-events:auto;background:var(--sea);min-height:44px;padding:0 14px}

@@ -16,6 +16,7 @@
 <div id="hud" hidden>
   <p id="where"><b id="street"></b><span id="date"></span><span id="fps"></span></p>
   <button id="pause">Menu (Esc)</button>
+  <div id="buttons" hidden><button id="follow"></button><button id="meet"></button><button id="wave">Wave (G)</button></div>
   <p id="hint" role="status"></p>
 </div>
 <p id="credit" hidden><b translate="no">Google Maps</b><span><span id="copyright"></span> <a id="report" href="https://www.google.com/maps" target="_blank" rel="noopener">Report a problem</a></span></p>
@@ -26,19 +27,29 @@
   <button id="go" disabled>Loading the town…</button>
   <label for="place">Start at</label>
   <select id="place"></select>
+  <section id="company">
+    <h2>Walk together</h2>
+    <label for="name">Your name</label>
+    <input id="name" maxlength="16" autocomplete="given-name">
+    <div class="row"><button id="invite" class="quiet">Invite someone</button><button id="leave" class="quiet" hidden>Leave the room</button></div>
+    <p id="party" role="status"></p>
+    <p id="inviteNote" role="status"></p>
+    <input id="inviteLink" readonly hidden aria-label="Invite link">
+  </section>
   <dl>
     <div><dt>Walk</dt><dd>W A S D, Shift to run</dd></div>
     <div><dt>Look</dt><dd>Mouse, arrow keys, or drag</dd></div>
     <div><dt>Touch</dt><dd>Left half walks, right half looks</dd></div>
     <div><dt>Controller</dt><dd>Sticks to walk and look, RT to run</dd></div>
+    <div><dt>With others</dt><dd>F to follow, J to go to them, G to wave</dd></div>
     <div><dt>Show invisible walls</dt><dd>B, or X on a controller</dd></div>
   </dl>
   <div id="depthBox" hidden><label for="depth">Wall depth</label><input id="depth" type="range" min="0" max="4" step="0.25"><p>Step sideways. If buildings bend where they meet the ground, move this until they stand straight.</p></div>
-  <details id="keyBox"><summary>Google key and family link</summary>
+  <details id="keyBox"><summary>Google key</summary>
     <label for="key">Google Maps key</label>
     <input id="key" type="password" autocomplete="off" spellcheck="false">
     <p>It stays in this browser. The README explains how to get one.</p>
-    <div class="row"><button id="saveKey" class="quiet">Save key</button><button id="family" class="quiet">Copy a link for family</button></div>
+    <div class="row"><button id="saveKey" class="quiet">Save key</button></div>
     <p id="keyNote" role="status"></p>
   </details>
   <p class="small">Photos: Google Street View. Solid shapes: © OpenStreetMap contributors, Overture Maps Foundation.</p>
