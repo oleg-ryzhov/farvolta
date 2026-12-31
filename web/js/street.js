@@ -1,6 +1,4 @@
-// Google's own Street View viewer. It draws every photo untouched, with Google's credits.
-// This file only decides which photo is showing and where the camera points.
-const WIDE = 0.72, SCENE = 18; // resting zoom; typical distance in metres to what you look at
+// Finds the newest Street View photos around the walker and picks which ones to show.
 
 export function loadGoogle(key) {
   return new Promise((ok, fail) => {
@@ -13,16 +11,10 @@ export function loadGoogle(key) {
 }
 
 export class Street {
-  constructor(element, walls) {
+  constructor(walls) {
     this.walls = walls; this.service = new google.maps.StreetViewService(); this.seen = new Map(); this.asked = new Set();
-    this.now = null; this.nextTo = []; this.busy = false; this.lastPov = ''; this.element = element; this.zoom = WIDE; this.onPhoto = null;
+    this.now = null; this.nextTo = []; this.busy = false; this.onPhoto = null;
   }
-  // One viewer for the whole visit: Google bills per viewer opened, not per step.
-  open(photo) {
-    this.view = new google.maps.StreetViewPanorama(this.element, { pano: photo.id, visible: true, disableDefaultUI: true, linksControl: false, clickToGo: false, scrollwheel: false, disableDoubleClickZoom: true, motionTracking: false, motionTrackingControl: false, showRoadLabels: false });
-    this.show(photo);
-  }
-
   async ask(request) { try { return (await this.service.getPanorama(request)).data; } catch { return null; } }
   // Google lists every photo ever taken at a spot. Make sure we hold the newest official one.
   async newest(data) {
@@ -56,15 +48,15 @@ export class Street {
     this.asked.add(k); this.busy = true; try { await this.near(x, y, 25); } finally { this.busy = false; }
   }
   show(photo) {
-    this.now = photo; if (this.view && this.view.getPano() !== photo.id) this.view.setPano(photo.id);
+    this.now = photo;
     this.nextTo = photo.links.map((id) => this.seen.get(id)).filter(Boolean);
     for (const id of photo.links) if (!this.seen.has(id)) this.ask({ pano: id }).then(async (d) => { const p = d && this.keep(await this.newest(d), !/Google/.test(d.copyright || '')); if (p && this.now === photo && !this.nextTo.includes(p)) this.nextTo.push(p); });
     this.onPhoto?.(photo);
   }
   // Switch to the photo nearest to the walker, but never to one behind a building.
-  follow(x, y) {
+  follow(x, y, usable = () => true) {
     const far = (p) => Math.hypot(p.x - x, p.y - y); let best = this.now, d = far(best) - 0.8;
-    for (const p of new Set([...this.nextTo, ...this.seen.values()])) { const e = far(p) + (p.community && !this.now.community ? 5 : 0); if (e < d && e < 30 && (this.nextTo.includes(p) || this.walls.clear(x, y, p.x, p.y))) { best = p; d = e; } }
+    for (const p of new Set([...this.nextTo, ...this.seen.values()])) { const e = far(p) + (p.community && !this.now.community ? 5 : 0); if (e < d && e < 30 && usable(p) && (this.nextTo.includes(p) || this.walls.clear(x, y, p.x, p.y))) { best = p; d = e; } }
     if (best !== this.now) this.show(best);
   }
   // How far from the current photo you may walk: halfway to the next one, or 14 m.
@@ -72,12 +64,17 @@ export class Street {
     let r = 14; for (const p of this.nextTo) { const a = p.x - this.now.x, b = p.y - this.now.y, l = Math.hypot(a, b); if (l > 1 && (a * dx + b * dy) / l > 0.5) r = Math.max(r, l / 2 + 3); }
     return Math.min(r, 45);
   }
-  // Between two photos Google's own zoom leans in or out, so every step moves the picture.
-  aim(x, y, heading, pitch, dt) {
-    const h = (heading * Math.PI) / 180, ahead = (x - this.now.x) * Math.sin(h) + (y - this.now.y) * Math.cos(h);
-    const want = WIDE + Math.log2(SCENE / (SCENE - Math.max(-9, Math.min(7, ahead)))); this.zoom += (want - this.zoom) * Math.min(1, dt * 9);
-    const pov = `${heading.toFixed(2)},${pitch.toFixed(2)},${this.zoom.toFixed(3)}`; if (pov === this.lastPov) return;
-    this.lastPov = pov; this.view.setPov({ heading, pitch }); this.view.setZoom(this.zoom);
+  // The neighbour the walker is heading to, and how far along the way they are (0 at the current photo).
+  ahead(x, y, usable) {
+    let next = null, best = 0.02; const { now } = this;
+    for (const p of this.nextTo) { const a = p.x - now.x, b = p.y - now.y, l = a * a + b * b, t = ((x - now.x) * a + (y - now.y) * b) / l; if (l > 1 && l < 1600 && t > best && usable(p)) { best = t; next = p; } }
+    return next || this.nextTo.find(usable) || null;
   }
-  focal(w, h) { return Math.max(h / 2, (w / 2) * 2 ** (this.zoom - 1)); }
+  // Where the picture is seen from. True up to 4 m beside the line between photos; beyond that it eases off,
+  // because a photo taken too far away cannot show what the walker would see.
+  eye(x, y) {
+    let bx = this.now.x, by = this.now.y, d = Math.hypot(x - bx, y - by);
+    for (const p of this.nextTo) { const a = p.x - this.now.x, b = p.y - this.now.y, t = Math.max(0, Math.min(1, ((x - this.now.x) * a + (y - this.now.y) * b) / (a * a + b * b || 1))), e = Math.hypot(x - this.now.x - a * t, y - this.now.y - b * t); if (e < d) { d = e; bx = this.now.x + a * t; by = this.now.y + b * t; } }
+    if (d <= 4) return { x, y }; const k = (4 + 3 * (1 - Math.exp(-(d - 4) / 3))) / d; return { x: bx + (x - bx) * k, y: by + (y - by) * k };
+  }
 }

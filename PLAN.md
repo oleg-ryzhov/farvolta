@@ -4,12 +4,12 @@
 
 **Goal:** show someone far away around a real city, together, in first person. They must see the real place.
 
-Status: step 1 works. Updated 31 December 2026.
+Status: step 1 works, but smooth movement is only tested with artificial photos. Updated 31 December 2026.
 
 ## 1. Rules
 
 1. **Show actual Street View photos.** No drawn lookalikes.
-2. **Never change a photo** where Street View exists, and always use the newest one.
+2. **Always use the newest photo**, and add nothing to it. The angle may be corrected for where the walker stands. At the photo's own position it is unchanged.
 3. **Collisions are invisible** and come from open map data.
 4. **Nobody travels anywhere to film.**
 5. **It runs on a 2015 laptop** (i5-6300U, Intel HD 520).
@@ -20,9 +20,11 @@ An earlier version drew Paphos as 3D buildings. It broke rule 1 and was removed.
 
 | Part | Choice | Why |
 |---|---|---|
-| Photos | Google's viewer in the Maps JavaScript API | Official, newest photos, untouched, covers most of the world |
+| Photos | Google's Street View Tiles, found through the Maps JavaScript API | Official, newest photos, made for custom renderers |
+| Fallback | Google's own viewer | Works without the tile service, but jumps from photo to photo |
 | Movement | Free walking on an invisible map, showing the nearest photo | Feels like a game instead of clicking arrows |
-| Between photos | Google's own zoom | Photos are about 10 m apart |
+| Between photos | Each photo is projected onto the ground and walls, then drawn from the walker's position | Sideways steps and small steps look right |
+| Street slope | The tilt of Google's car | Keeps two photos lined up on a hill |
 | Solid shapes | Overture Maps and OpenStreetMap | Google's terms forbid tracing Street View |
 | Passages | A building with a Google photo inside it is not solid | Arcades and imprecise outlines must not trap anyone |
 | No photo ahead | You stop, and the game says why | Better than showing something invented |
@@ -33,13 +35,18 @@ An earlier version drew Paphos as 3D buildings. It broke rule 1 and was removed.
 |---|---|
 | Old town coverage | 47 of 57 sampled street spots have a photo within 15 m, 39 of them from Google |
 | Age | Every Google photo sampled there is from November 2024 |
-| Collisions | 91 random sprints, never inside a building |
+| Collisions | 103 random sprints, never inside a building |
+| Changed angle, exact walls | Compared with the correct view of an artificial street: 1.5 m sideways, the error falls from 32 to 13 |
+| Changed angle, walls 3 m wrong | Error 27 instead of 32. Sharp, but shopfronts bend at the foot until wall depth is set |
+| At the photo's own position | Practically identical to the original |
 | Wall alignment | Follows the real fronts, but up to about 3 m too close to the street |
 | St. Petersburg | Works with the same command. Newest photos range from 2016 to 2021 |
 
 ## 4. Known limits
 
-- **Movement goes photo by photo.** The zoom softens it, but it is not smooth like a drawn game.
+- **The new angle is only as good as the walls.** Cars, posts and awnings smear a little from the side.
+- **Not yet seen with real Google tiles.** The direction of the tilt correction needs checking first.
+- Wall positions are never worked out from the photos, because Google forbids tracing them.
 - **Pedestrian lanes have fewer photos**, and the harbour front has only visitors' photos.
 - **Only mapped trees are solid.** Paphos has 141. Parked cars, bollards and people are not solid.
 - **A Google key is needed** for normal colours.

@@ -10,6 +10,7 @@
 </head>
 <body>
 <div id="view"></div>
+<canvas id="warp" hidden></canvas>
 <canvas id="lines" aria-hidden="true"></canvas>
 <div id="touch" hidden></div>
 <div id="hud" hidden>
@@ -17,10 +18,11 @@
   <button id="pause">Menu (Esc)</button>
   <p id="hint" role="status"></p>
 </div>
+<p id="credit" hidden><b translate="no">Google Maps</b><span><span id="copyright"></span> <a id="report" href="https://www.google.com/maps" target="_blank" rel="noopener">Report a problem</a></span></p>
 <main id="menu">
   <h1>Farvolta</h1>
-  <p id="lead">Walk through real Street View photos, always the newest ones. Buildings, walls and mapped trees are solid.</p>
-  <p id="noKey" class="warn">Without a Google key, photos show in negative colours. You can still try walking.</p>
+  <p id="lead">Walk through real Street View photos, always the newest ones. The view follows every step you take.</p>
+  <p id="noKey" class="warn">Without a Google key, photos show in negative colours and movement jumps from photo to photo.</p>
   <button id="go" disabled>Loading the town…</button>
   <label for="place">Start at</label>
   <select id="place"></select>
@@ -31,6 +33,7 @@
     <div><dt>Controller</dt><dd>Sticks to walk and look, RT to run</dd></div>
     <div><dt>Show invisible walls</dt><dd>B, or X on a controller</dd></div>
   </dl>
+  <div id="depthBox" hidden><label for="depth">Wall depth</label><input id="depth" type="range" min="0" max="4" step="0.25"><p>Step sideways. If buildings bend where they meet the ground, move this until they stand straight.</p></div>
   <details id="keyBox"><summary>Google key and family link</summary>
     <label for="key">Google Maps key</label>
     <input id="key" type="password" autocomplete="off" spellcheck="false">
