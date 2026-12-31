@@ -2,13 +2,18 @@
 
 Walk around a real city with someone who is far away.
 
-Farvolta turns public map data, aerial photos and open street photos into a light 3D city that runs in a browser, even on an old laptop. The aim: you open a link, your friend opens the same link, and you go for a stroll together.
+Farvolta shows real Google Street View photos, always the newest ones, and lets you walk through them like a video game. Buildings are solid because an invisible collision map lies underneath.
 
 The name is *far* + *volta* (βόλτα), Greek for an evening stroll.
 
-**Status:** first walkable version of Paphos old town, for one person. Playing together comes later. See [PLAN.md](PLAN.md).
+**Status:** walking works for one person in Paphos and central St. Petersburg. Walking together comes next. See [PLAN.md](PLAN.md).
 
-**What is real and what is not:** building outlines, streets and roof colours come from data. Heights come from records for most buildings and from neighbours for the rest. Building fronts are guesses in the local style until someone corrects them. Shop signs use real names, but their exact position is approximate. Parked cars and lamps are decoration.
+## How it works
+
+- **The photos are never changed.** Google's own viewer draws them, with Google's logo and credits. Farvolta only moves the camera and picks the nearest photo.
+- **Always the newest.** The game asks Google live, so new photos appear without an update. Where Google has none, it uses visitors' photos and says so.
+- **The solid shapes come from open map data**, never from the photos. Google's terms forbid tracing Street View.
+- Between two photos, about 10 m apart, Google's zoom leans in to make each step visible.
 
 ## Run it
 
@@ -18,39 +23,48 @@ You need Python 3 and a current browser.
 python -m http.server 8000 --directory web
 ```
 
-Then open http://localhost:8000.
+Then open http://localhost:8000. It works without a key, but Google then shows photos in negative colours.
+
+## Get a Google key
+
+1. Open the [Google Cloud console](https://console.cloud.google.com/), create a project and turn on billing. Google asks for a payment card.
+2. Turn on **Maps JavaScript API**.
+3. Create an API key. Restrict it to that API and to the web addresses you use, such as `http://localhost:8000/*`.
+4. Set a low daily limit under Quotas, so a mistake can never cost much.
+5. In the game, open **Google key and family link**, paste the key and save.
+
+Google's price list gives 5,000 free Street View viewers a month, then $14 per 1,000 (checked December 2026). The game opens one viewer per visit, however far you walk.
+
+**Never put a key in this repository.** It stays in your browser. "Copy a link for family" puts it in the link, so send that link only to people you trust.
 
 ## Controls
 
-| | Keyboard and mouse | Controller |
-|---|---|---|
-| Walk, look | WASD or arrows, mouse | Sticks |
-| Run, jump | Shift, Space | RT, A |
-| Fix a building | Aim and press E | Aim and press X |
+| | Keyboard and mouse | Controller | Touch |
+|---|---|---|---|
+| Walk | W A S D | Left stick | Left half |
+| Look | Mouse or arrow keys | Right stick | Right half |
+| Run | Shift | RT | Drag further |
+| Show the invisible walls | B | X | |
 
-**Fix a building** lets anyone who knows the place correct floors, colours, windows and balconies. Fixes are saved in your browser. Use "Copy all my fixes" to share them.
-
-## Build a city
+## Add a town
 
 ```
 pip install -r pipeline/requirements.txt
-python pipeline/build_city.py cities/paphos-old-town.json
+python pipeline/build_walls.py towns/paphos.json
 ```
 
-To try another place, copy the config file and change the id, name, `lat` and `lon`. Remove `aerial`, `canopies`, `fixes` and `spawn`, which belong to Paphos.
+Copy a file in `towns/`, change the box (west, south, east, north) and the starting places, run the command, and add the id to `TOWNS` in `web/js/main.js`.
 
 ## Folders
 
 | Path | What it holds |
 |---|---|
-| `pipeline/` | Turns public data into a city file |
-| `cities/` | One small config per city |
+| `towns/` | One small config per town |
+| `pipeline/` | Turns open map data into collision shapes |
 | `web/` | The game |
-| `web/cities/` | Finished city files |
+| `web/towns/` | Finished collision maps |
 | `data/` | Downloads, not stored in git |
 
 ## Data credits
 
-City files contain data from © OpenStreetMap contributors and are available under the [Open Database License](https://opendatacommons.org/licenses/odbl/). Other sources: Overture Maps Foundation, Microsoft building footprints, tree heights by Meta and World Resources Institute (CC BY 4.0), ground height from Copernicus DEM. Roof colours were measured from a 2014 aerial photo by the Department of Lands and Surveys, Cyprus. The photo itself is not included.
-
-Three.js is included under the MIT licence.
+Photos: Google Street View and its contributors, shown live and not stored. Collision maps contain data from © OpenStreetMap contributors and are available under the [Open Database License](https://opendatacommons.org/licenses/odbl/), with buildings from Overture Maps Foundation and its sources.

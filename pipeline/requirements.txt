@@ -1,6 +1,2 @@
-numpy
-pillow
 pyarrow
-rasterio
-scipy
-shapely>=2.0
+shapely>=2

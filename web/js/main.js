@@ -1,102 +1,98 @@
-import * as THREE from '../vendor/three.module.min.js';
-import { surfaceTexture } from './textures.js';
-import { World, HORIZON } from './world.js';
-import { Player } from './player.js';
-import { Editor } from './editor.js';
-import { loadFixes } from './recipe.js';
+import { Walls } from './walls.js';
+import { Street, loadGoogle } from './street.js';
+import { Input } from './input.js';
 
 const $ = (id) => document.getElementById(id);
-const CITY = 'cities/paphos-old-town.json';
-const canvas = $('view');
+const TOWNS = ['paphos', 'st-petersburg'], WALK = 3, RUN = 7, BODY = 0.35, CAMERA = 2.5;
+const store = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); return true; } catch { return false; } } };
 
-// Colours are painted and shaded directly in screen space, which is cheaper on old graphics chips.
-THREE.ColorManagement.enabled = false;
+// A family link carries the key and the place after "#", which browsers never send to the web server.
+const link = new URLSearchParams(location.hash.slice(1));
+if (link.get('key')) { store.set('farvolta-key', link.get('key')); history.replaceState(null, '', location.pathname + location.search); }
+const key = link.get('key') || store.get('farvolta-key');
+$('key').value = key; $('noKey').hidden = !!key;
+let rejected = false;
+window.gm_authFailure = () => { rejected = true; if (key) { $('noKey').hidden = false; $('noKey').textContent = 'Google did not accept this key for Street View. Photos show in negative colours until it does.'; $('keyBox').open = true; } };
 
-function sky() {
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(900, 24, 12), new THREE.ShaderMaterial({
-    glslVersion: THREE.GLSL3, side: THREE.BackSide, depthWrite: false, uniforms: { low: { value: new THREE.Color(HORIZON) } },
-    vertexShader: 'out vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `uniform vec3 low; in vec3 d; out vec4 o;
-      float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
-      float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-      void main(){ vec3 v=normalize(d); float y=max(v.y,0.); vec3 c=mix(low,vec3(.27,.53,.78),pow(min(y*1.5,1.),.62));
-        vec2 p=v.xz/(y+.18)*1.4; float m=smoothstep(.56,.86,n(p)*.6+n(p*2.3)*.28+n(p*5.)*.12)*smoothstep(.03,.3,y);
-        o=vec4(mix(c,vec3(1.,.98,.95),m*.75),1.); }`,
-  }));
-  mesh.renderOrder = -1; return mesh;
+let walls, street, me = { x: 0, y: 0 }, showWalls = false, ready = false, blocked = 0, frames = 0, since = 0;
+const input = new Input($('touch')), say = (t) => { $('hint').textContent = t; };
+const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+const towns = {};
+async function town(id) {
+  if (!towns[id]) { const r = await fetch(`towns/${id}.json`); if (!r.ok) throw new Error(`The town file did not load (${r.status}).`); towns[id] = new Walls(await r.json()); }
+  return towns[id];
+}
+async function go(id, place) {
+  $('go').disabled = true; $('go').textContent = 'Finding the newest photo…'; ready = false;
+  const oldWalls = walls, old = street; walls = await town(id); street = new Street($('view'), walls);
+  const [x, y] = walls.toLocal(place), photo = (await street.near(x, y, 40)) || (await street.near(x, y, 150));
+  if (!photo) { street = old; walls = oldWalls || walls; throw new Error('There is no Street View photo at this place.'); }
+  street.onPhoto = (p) => {
+    const [yy, mm] = p.date.split('-'); $('street').textContent = p.street.replace(/^\d+\w?\s+/, '') || walls.town.name;
+    $('date').textContent = `${mm ? `${months[mm - 1]} ` : ''}${yy || ''}${p.community ? ', visitor photo' : ''}`;
+  };
+  if (old?.view) { street.view = old.view; street.show(photo); } else street.open(photo);
+  me = { x: photo.x, y: photo.y }; input.heading = place.heading ?? 0; input.pitch = 0; ready = true;
+  $('go').disabled = false; $('go').textContent = 'Start walking'; $('lead').textContent = LEAD;
+}
+const LEAD = $('lead').textContent;
+const fail = (e) => { console.error(e); $('lead').textContent = e.message; ready = !!street?.now; $('go').disabled = !ready; $('go').textContent = ready ? 'Keep walking here' : 'Not ready'; };
+
+function walk(dt) {
+  const [dx, dy, speed, run] = input.read(dt); blocked = Math.max(0, blocked - dt);
+  if (speed) {
+    const length = speed * (run ? RUN : WALK) * dt, steps = Math.ceil(length / 0.12), was = { ...me }; let hit = false;
+    const away = (p) => Math.hypot(p.x - street.now.x, p.y - street.now.y);
+    for (let i = 0; i < steps; i++) { me.x += (dx * length) / steps; me.y += (dy * length) / steps; hit = walls.collide(me, BODY) || hit; }
+    const edge = away(me) > street.reach(dx, dy) && away(me) > away(was);
+    if (edge || walls.building(me.x, me.y)) me = was;
+    if (edge) { blocked = 0.6; say('No Street View photos further this way'); } else if (hit && Math.hypot(me.x - was.x, me.y - was.y) < length * 0.3) { blocked = 0.4; say('Something solid is in the way'); }
+    street.scout(me.x + dx * 6, me.y + dy * 6); street.scout(me.x, me.y);
+  }
+  if (!blocked) say('');
+  street.follow(me.x, me.y); street.aim(me.x, me.y, input.heading, input.pitch, dt);
 }
 
-async function start() {
-  const response = await fetch(CITY);
-  if (!response.ok) throw new Error(`The city file did not load (${response.status}).`);
-  const city = await response.json();
-  $('credits').textContent = city.credits.join('\n');
-
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(68, 1, 0.08, 1400), dome = sky(); scene.add(dome);
-  await document.fonts?.load('600 38px Commissioner').catch(() => {});
-  const fixes = loadFixes(city.id), world = new World(city, fixes, surfaceTexture(renderer)); scene.add(world.group);
-  const player = new Player(world, canvas, city.spawn || [0, 0, 0]);
-
-  let lines = +$('quality').value, auto = 1;
-  const resize = () => {
-    renderer.setPixelRatio(Math.max(0.3, Math.min(devicePixelRatio || 1, lines / innerHeight) * auto));
-    renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
-  };
-  $('quality').addEventListener('change', () => { lines = +$('quality').value; auto = 1; resize(); });
-  addEventListener('resize', resize); resize();
-
-  const play = (on) => {
-    player.active = on; player.keys.clear(); player.touch.clear(); $('menu').hidden = on || !$('fix').hidden; $('hud').hidden = !on;
-    if (!on && document.pointerLockElement) document.exitPointerLock();
-  };
-  const walk = () => { play(true); player.lock(); canvas.focus?.(); };
-  const editor = new Editor(world, fixes, walk);
-  player.onFix = () => { const b = player.target(); if (b) { editor.open(b); play(false); } else $('hint').textContent = 'Aim at a building first, then press E'; };
-  $('go').addEventListener('click', walk);
-  document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && player.active) play(false); });
-  addEventListener('keydown', (e) => { if (e.code === 'Escape' && player.active) play(false); });
-
-  // Speed test: turn on the spot at five places, count every frame.
-  let test = null;
-  const spots = world.lines.filter((r) => r.k === 'pedestrian' || r.k === 'secondary').map((r) => r.pts[Math.floor(r.pts.length / 2)]).filter(([x, y]) => Math.hypot(x, y) < 120 && !world.blocked(x, y)).filter((_, i, a) => i % Math.max(1, Math.floor(a.length / 5)) === 0).slice(0, 5);
-  $('bench').addEventListener('click', () => { test = { t: -0.6, frames: [], keep: [player.x, player.y, player.z, player.yaw, player.pitch] }; auto = 1; resize(); $('menu').hidden = true; $('copyResult').hidden = true; });
-  const finish = () => {
-    [player.x, player.y, player.z, player.yaw, player.pitch] = test.keep;
-    const f = test.frames.sort((a, b) => a - b), avg = 1000 / (f.reduce((s, v) => s + v, 0) / f.length), low = 1000 / f[Math.floor(f.length * 0.99)];
-    const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'), gpu = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'unknown';
-    const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-    $('result').textContent = `${avg.toFixed(0)} fps on average, ${low.toFixed(0)} fps in the slowest moments\n${avg >= 55 ? 'Very smooth.' : avg >= 30 ? 'Smooth enough to play.' : 'Too slow. Try a lower sharpness.'}\nDrawn at ${size.x} × ${size.y} on ${gpu}${/swiftshader|llvmpipe|basic render/i.test(gpu) ? '\nYour browser is not using the graphics chip. Turn on hardware acceleration in its settings.' : ''}`;
-    test = null; $('menu').hidden = false; $('copyResult').hidden = false;
-  };
-  $('copyResult').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('result').textContent); $('copyResult').textContent = 'Copied'; } catch { $('copyResult').textContent = 'Copying was blocked'; } });
-
-  let last = performance.now(), frames = 0, since = last, slow = 0, lastStreet = 0;
-  const loop = (now) => {
-    requestAnimationFrame(loop);
-    const ms = now - last, dt = Math.min(0.05, ms / 1000); last = now;
-    if (test) {
-      test.t += ms / 1000; if (test.t > 0) test.frames.push(ms);
-      const i = Math.min(spots.length - 1, Math.max(0, Math.floor(test.t / 3))); [player.x, player.y] = spots[i]; player.z = world.height(player.x, player.y); player.pitch = 0.05; player.yaw = (test.t / 3) * Math.PI * 2;
-      if (test.t > spots.length * 3) finish();
-    } else player.update(dt);
-    player.place(camera); dome.position.copy(camera.position); renderer.render(scene, camera);
-
-    frames++;
-    if (now - since > 500) {
-      const fps = (frames * 1000) / (now - since); frames = 0; since = now; $('fps').textContent = `${fps.toFixed(0)} fps`;
-      slow = player.active && fps < 27 ? slow + 1 : 0;
-      if (slow > 5 && auto > 0.55) { auto *= 0.8; slow = 0; resize(); }
-    }
-    if (player.active && now - lastStreet > 300) {
-      lastStreet = now; $('street').textContent = world.nearestRoad(player.x, player.y, 30, true)?.road.name || city.name;
-      const b = player.target(); $('hint').textContent = b ? `${b.name ? b.name + '. ' : ''}Press E to fix this building` : '';
-    }
-  };
-  requestAnimationFrame(loop);
-  $('go').disabled = $('bench').disabled = false; $('go').textContent = 'Start walking';
-  window.farvolta = { world, player, renderer };
+// Optional check: draw the invisible shapes as lines over the photo.
+const pen = $('lines').getContext('2d');
+function drawWalls() {
+  const w = innerWidth, h = innerHeight, c = $('lines'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } pen.clearRect(0, 0, w, h); if (!showWalls) return;
+  const { x, y } = street.now, H = (input.heading * Math.PI) / 180, P = (input.pitch * Math.PI) / 180, f = street.focal(w, h), sh = Math.sin(H), ch = Math.cos(H), sp = Math.sin(P), cp = Math.cos(P);
+  const eye = (px, py, z) => { const e = px - x, n = py - y, r = e * ch - n * sh, a = e * sh + n * ch, u = z - CAMERA; return [r, u * cp - a * sp, a * cp + u * sp]; };
+  const line = (a, b) => { if (a[2] < 0.3 && b[2] < 0.3) return; if (a[2] < 0.3 || b[2] < 0.3) { const t = (0.3 - a[2]) / (b[2] - a[2]), m = a.map((v, i) => v + (b[i] - v) * t); if (a[2] < 0.3) a = m; else b = m; } pen.moveTo(w / 2 + (a[0] / a[2]) * f, h / 2 - (a[1] / a[2]) * f); pen.lineTo(w / 2 + (b[0] / b[2]) * f, h / 2 - (b[1] / b[2]) * f); };
+  pen.beginPath();
+  for (const s of walls.near(x, y, 50)) for (let i = 0; i < s.p.length; i += 2) {
+    const j = i + 2 < s.p.length ? i + 2 : s.closed ? 0 : i, top = s.closed ? 3.5 : 1.2, a = eye(s.p[i], s.p[i + 1], 0), b = eye(s.p[j], s.p[j + 1], 0), A = eye(s.p[i], s.p[i + 1], top), B = eye(s.p[j], s.p[j + 1], top);
+    line(a, A); line(a, b); line(A, B);
+  }
+  pen.lineWidth = 5; pen.strokeStyle = 'rgba(0,0,0,.45)'; pen.stroke(); pen.lineWidth = 2; pen.strokeStyle = '#ff4fa0'; pen.stroke();
 }
 
-start().catch((e) => { console.error(e); $('go').textContent = 'The town could not be built'; $('lead').textContent = `${e.message} If you opened this file directly, start a local web server first. The README shows how.`; });
+const play = (on) => { if (on) { input.on = true; input.lock(); } else input.stop(); $('menu').hidden = on; $('hud').hidden = !on; $('touch').hidden = !on; };
+$('go').addEventListener('click', () => { document.activeElement?.blur(); play(true); });
+$('pause').addEventListener('click', () => play(false));
+document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && input.on) play(false); });
+input.onKey = (c) => { if (c === 'KeyB') showWalls = !showWalls; if (c === 'Escape') play(false); };
+$('place').addEventListener('change', () => { const [id, i] = $('place').value.split('/'); town(id).then((w) => go(id, w.town.places[i])).catch(fail); });
+$('saveKey').addEventListener('click', () => { if (store.set('farvolta-key', $('key').value.trim())) location.reload(); else $('keyNote').textContent = 'This browser cannot save the key.'; });
+$('family').addEventListener('click', async () => {
+  const p = walls.toWorld(me.x, me.y), u = new URLSearchParams({ town: walls.town.id, lat: p.lat.toFixed(6), lng: p.lng.toFixed(6), heading: Math.round(input.heading) }); if (key) u.set('key', key);
+  try { await navigator.clipboard.writeText(`${location.origin}${location.pathname}#${u}`); $('keyNote').textContent = key ? 'Copied. The link contains your Google key, so send it only to family.' : 'Copied.'; } catch { $('keyNote').textContent = 'Your browser blocked copying.'; }
+});
+
+let last = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (ready) { walk(dt); drawWalls(); }
+  frames++; if (now - since > 500) { $('fps').textContent = `${Math.round((frames * 1000) / (now - since))} fps`; frames = 0; since = now; }
+}
+
+(async () => {
+  for (const id of TOWNS) fetch(`towns/${id}.places.json`).then((r) => r.json()).then((t) => { const g = document.createElement('optgroup'); g.label = t.name; g.dataset.order = TOWNS.indexOf(id); t.places.forEach((p, i) => g.append(new Option(p.name, `${id}/${i}`))); const after = [...$('place').children].find((o) => +o.dataset.order > +g.dataset.order); $('place').insertBefore(g, after || null); $('place').selectedIndex = 0; });
+  const id = TOWNS.includes(link.get('town')) ? link.get('town') : TOWNS[0];
+  const [w] = await Promise.all([town(id), loadGoogle(key)]); await google.maps.importLibrary('streetView');
+  const at = link.get('lat') ? { lat: +link.get('lat'), lng: +link.get('lng'), heading: +link.get('heading') || 0 } : w.town.places[0];
+  await go(id, at); requestAnimationFrame(loop);
+  window.farvolta = { get me() { return me; }, set me(v) { me = v; }, get street() { return street; }, get walls() { return walls; }, input, walk, set showWalls(v) { showWalls = v; }, get rejected() { return rejected; } };
+})().catch(fail);
