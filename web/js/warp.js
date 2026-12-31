@@ -24,12 +24,12 @@ const SKY_F = `#version 300 es
 const MIX_V = `#version 300 es
   out vec2 t; void main(){ t=vec2(gl_VertexID==1?2.:0.,gl_VertexID==2?2.:0.); gl_Position=vec4(t*2.-1.,0.,1.); }`;
 const MIX_F = `#version 300 es
-  precision highp float; in vec2 t; out vec4 o; uniform sampler2D a,b; uniform float share, fill;
-  void main(){ vec4 x=texture(a,t), y=texture(b,t); vec3 p=mix(x.rgb,y.rgb,(1.-x.a)*y.a*fill), q=mix(y.rgb,x.rgb,(1.-y.a)*x.a*fill); o=vec4(mix(p,q,share),1.); }`;
+  precision highp float; in vec2 t; out vec4 o; uniform sampler2D a,b; uniform float share, fill; uniform vec2 part, edge;
+  void main(){ vec4 x=texture(a,t), y=texture(b,min(t*part,edge)); vec3 p=mix(x.rgb,y.rgb,(1.-x.a)*y.a*fill), q=mix(y.rgb,x.rgb,(1.-y.a)*x.a*fill); o=vec4(mix(p,q,share),1.); }`;
 
 export class Warp {
   constructor(canvas, tiles) {
-    this.canvas = canvas; this.tiles = tiles; this.setback = 1.5; this.slots = []; this.uploads = []; this.pictures = new Map(); this.failed = new Set();
+    this.canvas = canvas; this.tiles = tiles; this.setback = 1.5; this.lines = 640; this.last = ''; this.slots = []; this.uploads = []; this.pictures = new Map(); this.failed = new Set();
     const gl = (this.gl = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' })); if (!gl) throw new Error('This browser cannot draw 3D (WebGL 2).');
     const make = (v, f) => { const p = gl.createProgram(); for (const [k, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(k); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); gl.attachShader(p, o); } gl.linkProgram(p); const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[n] = gl.getUniformLocation(p, n); } return { p, u }; };
     this.shape = make(SHAPE_V, SHAPE_F); this.sky = make(SKY_V, SKY_F); this.mix = make(MIX_V, MIX_F); this.none = gl.createVertexArray(); this.targets = [];
@@ -92,15 +92,15 @@ export class Warp {
     for (let y = lo; y <= hi; y++) for (let x = 0; x < gx; x++) if (!pic.asked.has(y * 16 + x)) { const a = ((x + 0.5) / gx - 0.5) * 360 + centre - heading; list.push([Math.abs(((a + 540) % 360) - 180), x, y]); }
     for (const [, x, y] of list.sort((a, b) => a[0] - b[0])) { pic.asked.add(y * 16 + x); this.tiles.tile(pic.photo.id, FINE, x, y, () => pic.shown).then((b) => b && this.uploads.push({ pic, b, x, y })); }
   }
-  upload() { for (let n = 0; n < 2 && this.uploads.length; n++) { const { pic, b, x, y } = this.uploads.shift(), gl = this.gl; if (pic.shown) { gl.bindTexture(gl.TEXTURE_2D, pic.slot.fine); gl.texSubImage2D(gl.TEXTURE_2D, 0, x * 512, y * 512, gl.RGBA, gl.UNSIGNED_BYTE, b); pic.have[y] |= 1 << x; } b.close(); } }
+  upload() { for (let n = 0; n < 2 && this.uploads.length; n++) { const { pic, b, x, y } = this.uploads.shift(), gl = this.gl; if (pic.shown) { this.last = ''; gl.bindTexture(gl.TEXTURE_2D, pic.slot.fine); gl.texSubImage2D(gl.TEXTURE_2D, 0, x * 512, y * 512, gl.RGBA, gl.UNSIGNED_BYTE, b); pic.have[y] |= 1 << x; } b.close(); } }
 
-  resize() { const s = Math.min(devicePixelRatio || 1, 720 / innerHeight), w = Math.max(2, Math.round(innerWidth * s)), h = Math.max(2, Math.round(innerHeight * s)), gl = this.gl; if (this.canvas.width === w && this.canvas.height === h && this.targets.length) return;
-    this.canvas.width = w; this.canvas.height = h; for (const t of this.targets) { gl.deleteTexture(t.t); gl.deleteRenderbuffer(t.z); gl.deleteFramebuffer(t.f); }
-    this.targets = [0, 1].map(() => { const t = this.texture(w, h, gl.NEAREST), z = gl.createRenderbuffer(), f = gl.createFramebuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, z); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, z); return { t, z, f }; }); }
-  scene(pic, target, eye, look, lens) {
-    const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, target); gl.viewport(0, 0, this.canvas.width, this.canvas.height); gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT);
+  resize() { const s = Math.min(devicePixelRatio || 1, this.lines / innerHeight), w = Math.max(2, Math.round(innerWidth * s)), h = Math.max(2, Math.round(innerHeight * s)), gl = this.gl; if (this.canvas.width === w && this.canvas.height === h && this.targets.length) return;
+    this.last = ''; this.canvas.width = w; this.canvas.height = h; for (const t of this.targets) { gl.deleteTexture(t.t); gl.deleteRenderbuffer(t.z); gl.deleteFramebuffer(t.f); }
+    this.targets = [0, 1].map(() => { const t = this.texture(w, h), z = gl.createRenderbuffer(), f = gl.createFramebuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, z); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, z); return { t, z, f }; }); }
+  scene(pic, target, eye, look, lens, w = this.canvas.width, h = this.canvas.height) {
+    const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, target); gl.viewport(0, 0, w, h); gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, pic.slot.rough); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, pic.slot.fine);
-    for (const s of [this.sky, this.shape]) {
+    for (const s of [this.shape, this.sky]) { // the sky last, so no pixel is painted twice
       gl.useProgram(s.p); gl.uniform1i(s.u.fine, 0); gl.uniform1i(s.u.rough, 1); gl.uniformMatrix3fv(s.u.turn, false, pic.turn); gl.uniformMatrix3fv(s.u.look, false, look); gl.uniform2fv(s.u.lens, lens); gl.uniform1iv(s.u.have, pic.have); gl.uniform2fv(s.u.grid, pic.grid);
       gl.uniform2f(s.u.used, pic.size[0] / W, pic.size[1] / H); gl.uniform2f(s.u.usedRough, pic.small[0] / 1024, pic.small[1] / 512);
       if (s === this.sky) { gl.bindVertexArray(this.none); gl.drawArrays(gl.TRIANGLES, 0, 3); } else { const ox = pic.photo.x - eye.x, oy = pic.photo.y - eye.y; gl.uniform3f(s.u.from, ox, oy, pic.slope[0] * ox + pic.slope[1] * oy); gl.bindVertexArray(pic.mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, pic.mesh.count); }
@@ -115,13 +115,17 @@ export class Warp {
     for (const x of [a, b]) if (x) { x.used = performance.now(); this.sharpen(x, heading, pitch); }
     const H1 = heading * rad, P = pitch * rad, sh = Math.sin(H1), ch = Math.cos(H1), sp = Math.sin(P), cp = Math.cos(P), look = [ch, -sh * sp, sh * cp, -sh, -ch * sp, ch * cp, 0, cp, sp], lens = [(2 * focal) / innerWidth, (2 * focal) / innerHeight], gl = this.gl;
     const share = old ? this.fade * this.fade * (3 - 2 * this.fade) : 0; if (share < 0.003 && fill < 0.003) b = null; this.showing = [a, b].filter(Boolean);
+    // Nothing moved and nothing new arrived: keep the picture that is already on the screen.
+    const state = [eye.x, eye.y, heading, pitch, focal, a.photo.id, b?.photo.id, share, b ? fill : 0].join(); if (state === this.last) return true; this.last = state; this.drawn = (this.drawn || 0) + 1;
     if (!b) { this.scene(a, null, eye, look, lens); return true; }
-    this.scene(a, this.targets[0].f, eye, look, lens); this.scene(b, this.targets[1].f, eye, look, lens);
+    // The helper only fills small gaps, so half the size is enough unless it is fading out.
+    const { width, height } = this.canvas, w = old ? width : width >> 1, h = old ? height : height >> 1;
+    this.scene(a, this.targets[0].f, eye, look, lens); this.scene(b, this.targets[1].f, eye, look, lens, w, h); gl.viewport(0, 0, width, height);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.DEPTH_TEST); gl.useProgram(this.mix.p); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.targets[1].t); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.targets[0].t);
-    gl.uniform1i(this.mix.u.a, 0); gl.uniform1i(this.mix.u.b, 1); gl.uniform1f(this.mix.u.share, share); gl.uniform1f(this.mix.u.fill, fill); gl.bindVertexArray(this.none); gl.drawArrays(gl.TRIANGLES, 0, 3); return true;
+    gl.uniform1i(this.mix.u.a, 0); gl.uniform1i(this.mix.u.b, 1); gl.uniform1f(this.mix.u.share, share); gl.uniform1f(this.mix.u.fill, fill); gl.uniform2f(this.mix.u.part, w / width, h / height); gl.uniform2f(this.mix.u.edge, (w - 0.5) / width, (h - 0.5) / height); gl.bindVertexArray(this.none); gl.drawArrays(gl.TRIANGLES, 0, 3); return true;
   }
   // How far behind the map outline the real fronts stand, in metres.
   depth(metres, walls) {
-    this.setback = metres; for (const q of this.pictures.values()) if (q.shown) { this.gl.deleteVertexArray(q.mesh.vao); this.gl.deleteBuffer(q.mesh.buffer); q.mesh = this.mesh(q.photo, walls, q.slope); }
+    this.last = ''; this.setback = metres; for (const q of this.pictures.values()) if (q.shown) { this.gl.deleteVertexArray(q.mesh.vao); this.gl.deleteBuffer(q.mesh.buffer); q.mesh = this.mesh(q.photo, walls, q.slope); }
   }
 }

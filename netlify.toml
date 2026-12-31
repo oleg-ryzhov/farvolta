@@ -2,3 +2,9 @@
 [build]
   publish = "web"
   command = ""
+
+# Town maps are large and rarely change: use the saved copy at once and check for a newer one in the background.
+[[headers]]
+  for = "/towns/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600, stale-while-revalidate=604800"

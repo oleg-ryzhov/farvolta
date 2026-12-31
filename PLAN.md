@@ -28,6 +28,7 @@ An earlier version drew Paphos as 3D buildings. It broke rule 1 and was removed.
 | Solid shapes | Overture Maps and OpenStreetMap | Google's terms forbid tracing Street View |
 | Passages | A building with a Google photo inside it is not solid | Arcades and imprecise outlines must not trap anyone |
 | Together | Direct browser connections through PeerJS, the inviter is the hub | Free, no server to run, positions stay between the walkers |
+| Where the picture is drawn | On each player's own computer | Netlify only hands out files and has no graphics hardware. A rented graphics server costs money per player and hour, and Google's terms do not allow passing its photos on |
 | Characters | Small box figures drawn over the photo | The photo itself is untouched |
 | No photo ahead | You stop, and the game says why | Better than showing something invented |
 
@@ -37,7 +38,9 @@ An earlier version drew Paphos as 3D buildings. It broke rule 1 and was removed.
 |---|---|
 | Old town coverage | 47 of 57 sampled street spots have a photo within 15 m, 39 of them from Google |
 | Age | Every Google photo sampled there is from November 2024 |
-| Collisions | 103 random sprints, never inside a building |
+| Collisions | 143 random sprints, never inside a building |
+| Load | Nothing is drawn while standing still. Moving needs about 4.5 times fewer pixels a second than the first version |
+| Next photo | Already loaded when walking, instead of about 0.8 seconds late |
 | Changed angle, exact walls | Compared with the correct view of an artificial street: 1.5 m sideways, the error falls from 32 to 13 |
 | Changed angle, walls 3 m wrong | Error 27 instead of 32. Sharp, but shopfronts bend at the foot until wall depth is set |
 | At the photo's own position | Practically identical to the original |
@@ -54,7 +57,7 @@ An earlier version drew Paphos as 3D buildings. It broke rule 1 and was removed.
 - **Only mapped trees are solid.** Paphos has 141. Parked cars, bollards and people are not solid.
 - **Some networks block direct connections.** PeerJS has a relay for that, but it is not tested here.
 - **A Google key is needed** for normal colours.
-- Speed on the target laptop is not measured yet.
+- The first version used 90 to 100% of the target laptop's processor and 80% of its graphics. The lighter version is not measured there yet.
 
 ## 5. Build order
 
@@ -69,5 +72,5 @@ An earlier version drew Paphos as 3D buildings. It broke rule 1 and was removed.
 ## 6. Needed from people
 
 1. A Google Maps key, entered in the game and never in chat or in this repository.
-2. The target laptop's fps, shown at the top of the screen.
+2. The target laptop's processor and graphics load while walking, and the fps at the top of the screen.
 3. A list of places where the walls feel wrong. Press B to see them.

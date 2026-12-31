@@ -5,8 +5,19 @@
 <title>Farvolta</title>
 <meta name="description" content="Walk around real cities in real Street View photos.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://maps.googleapis.com">
+<link rel="preconnect" href="https://streetviewpixels-pa.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="js/main.js">
+<link rel="modulepreload" href="js/walls.js">
+<link rel="modulepreload" href="js/street.js">
+<link rel="modulepreload" href="js/input.js">
+<link rel="modulepreload" href="js/tiles.js">
+<link rel="modulepreload" href="js/warp.js">
+<link rel="modulepreload" href="js/viewer.js">
+<link rel="modulepreload" href="js/together.js">
+<link rel="modulepreload" href="js/people.js">
 </head>
 <body>
 <div id="view"></div>
@@ -27,6 +38,8 @@
   <button id="go" disabled>Loading the town…</button>
   <label for="place">Start at</label>
   <select id="place"></select>
+  <label for="power">Picture</label>
+  <select id="power"><option value="light">Light, for most laptops</option><option value="sharp">Sharp, for strong graphics cards</option></select>
   <section id="company">
     <h2>Walk together</h2>
     <label for="name">Your name</label>

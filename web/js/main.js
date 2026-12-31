@@ -9,6 +9,7 @@ import { drawPerson, drawTag } from './people.js';
 
 const $ = (id) => document.getElementById(id);
 const TOWNS = ['paphos', 'st-petersburg'], WALK = 3, RUN = 7, BODY = 0.35, GAP = 3.2;
+const POWER = { light: { lines: 640, fps: 30 }, sharp: { lines: 1080, fps: 60 } }; // 640 lines already shows every detail of the photo tiles
 const store = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); return true; } catch { return false; } } };
 
 // An invite link carries the room, the key and the place after "#", which browsers never send to the web server.
@@ -47,13 +48,13 @@ const LEAD = $('lead').textContent;
 const fail = (e) => { console.error(e); $('lead').textContent = e.message; ready = !!street?.now; $('go').disabled = !ready; $('go').textContent = ready ? 'Keep walking here' : 'Not ready'; };
 
 // Without tiles the game still works, but the picture jumps from photo to photo.
-function stopWarp(why) { warp = null; $('warp').hidden = $('credit').hidden = $('depthBox').hidden = true; viewer ??= new Viewer($('view')); if (street?.now) viewer.show(street.now); if (key && !rejected) { $('noKey').hidden = false; $('noKey').textContent = `Smooth movement is off. ${why}`; } }
+function stopWarp(why) { warp = null; $('warp').hidden = $('credit').hidden = $('depthBox').hidden = true; viewer ??= new Viewer($('view'), !key); applyPower(); if (street?.now) viewer.show(street.now); if (key && !rejected) { $('noKey').hidden = false; $('noKey').textContent = `Smooth movement is off. ${why}`; } }
 const focal = () => (warp ? Math.max(innerHeight / 2, innerWidth * 0.412) : viewer.focal(innerWidth, innerHeight));
 const drawable = (p) => !warp || !!warp.pictures.get(p.id)?.shown;
 let credited = '';
 function picture(dt) {
   const usual = street.now; street.follow(me.x, me.y, drawable);
-  if (!warp) { if (street.now !== usual) viewer.show(street.now); viewer.aim(me, street.now, input.heading, input.pitch, dt); return; }
+  if (!warp) { if (street.now !== usual) viewer.show(street.now); viewer.aim(me, street.now, input.heading, input.pitch, dt); viewer.prepare(street.facing(me.x, me.y, input.heading), input.heading); return; }
   if (warp.tiles.spent) { stopWarp('This browser used its share of free photo tiles for this month.'); return; }
   warp.load(street.now, walls); for (const p of street.nextTo) if (Math.hypot(p.x - me.x, p.y - me.y) < 25) warp.load(p, walls);
   let close = null, d = 9; for (const p of street.seen.values()) { const e = Math.hypot(p.x - me.x, p.y - me.y); if (e < d) { d = e; close = p; } } if (close) warp.load(close, walls);
@@ -80,7 +81,8 @@ function walk(dt) {
 // Everything drawn over the photo: the other walkers, and the invisible shapes as lines if asked for.
 const pen = $('lines').getContext('2d');
 function overlay(dt, now) {
-  const w = innerWidth, h = innerHeight, c = $('lines'); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } pen.clearRect(0, 0, w, h); if (!showWalls && !friends.people.size) return;
+  const w = innerWidth, h = innerHeight, c = $('lines'), busy = (showWalls && !warp) || friends.people.size > 0; if (c.hidden === busy) c.hidden = !busy; if (!busy) return; // an empty layer still costs graphics power
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } pen.clearRect(0, 0, w, h);
   const { x, y } = warp ? street.eye(me.x, me.y) : street.now, slope = warp?.main?.slope || [0, 0], H = (input.heading * Math.PI) / 180, P = (input.pitch * Math.PI) / 180, f = focal(), sh = Math.sin(H), ch = Math.cos(H), sp = Math.sin(P), cp = Math.cos(P);
   const eye = (px, py, z) => { const e = px - x, n = py - y, r = e * ch - n * sh, a = e * sh + n * ch, u = z - CAMERA + slope[0] * e + slope[1] * n; return [r, u * cp - a * sp, a * cp + u * sp]; };
   pen.save(); pen.beginPath(); pen.rect(0, 0, w, h - 26); pen.clip(); // Google's credits stay free
@@ -162,11 +164,18 @@ $('place').addEventListener('change', () => { const [id, i] = $('place').value.s
 $('depth').addEventListener('input', () => { store.set('farvolta-depth', $('depth').value); if (warp) { warp.depth(+$('depth').value, walls); picture(0); } });
 $('saveKey').addEventListener('click', () => { if (store.set('farvolta-key', $('key').value.trim())) location.reload(); else $('keyNote').textContent = 'This browser cannot save the key.'; });
 
-let last = performance.now();
+// Light draws 30 pictures a second. If the computer still cannot keep up, the picture gets coarser, not slower.
+let power = POWER[store.get('farvolta-power')] || POWER.light, coarse = 1, slow = 0;
+function applyPower() { const lines = Math.round(power.lines * coarse); if (warp) warp.lines = lines; if (viewer) { viewer.lines = lines; viewer.fit(); } }
+$('power').value = power === POWER.sharp ? 'sharp' : 'light';
+$('power').addEventListener('change', () => { store.set('farvolta-power', $('power').value); power = POWER[$('power').value]; coarse = 1; applyPower(); });
+
+let last = performance.now(), pose = '';
 function loop(now) {
-  requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  requestAnimationFrame(loop); if (now - last < 1000 / power.fps - 5) return; const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (ready) { movePeople(dt); walk(dt); if (ready) overlay(dt, now); }
-  frames++; if (now - since > 500) { $('fps').textContent = `${Math.round((frames * 1000) / (now - since))} fps`; frames = 0; since = now; }
+  frames++; if (now - since < 1000) return; const fps = Math.round((frames * 1000) / (now - since)), was = pose; frames = 0; since = now; if ($('fps').textContent !== `${fps} fps`) $('fps').textContent = `${fps} fps`;
+  pose = `${me.x},${me.y},${input.heading}`; slow = input.on && pose !== was && fps < power.fps * 0.7 ? slow + 1 : 0; if (slow >= 3 && coarse > 0.65) { slow = 0; coarse *= 0.85; applyPower(); }
 }
 
 (async () => {
@@ -175,7 +184,7 @@ function loop(now) {
   const tiles = key ? new Tiles(key) : null;
   const [w, , trouble] = await Promise.all([town(id), loadGoogle(key), tiles ? tiles.open().then(() => '', (e) => e.message) : 'none']); await google.maps.importLibrary('streetView');
   if (trouble || tiles.spent) stopWarp(trouble ? `Google's tile service said: ${trouble} Turn on the Map Tiles API for your key.` : 'This browser used its share of free photo tiles for this month.');
-  else { try { warp = new Warp($('warp'), tiles); warp.setback = +(store.get('farvolta-depth') || 1.5); $('depth').value = warp.setback; $('warp').hidden = $('credit').hidden = $('depthBox').hidden = false; } catch (e) { stopWarp(e.message); } }
+  else { try { warp = new Warp($('warp'), tiles); warp.setback = +(store.get('farvolta-depth') || 1.5); applyPower(); $('depth').value = warp.setback; $('warp').hidden = $('credit').hidden = $('depthBox').hidden = false; } catch (e) { stopWarp(e.message); } }
   const at = link.get('lat') ? { lat: +link.get('lat'), lng: +link.get('lng'), heading: +link.get('heading') || 0 } : w.town.places[0];
   await go(id, at); requestAnimationFrame(loop);
   // Opened from an invite, or reloaded while in a room.

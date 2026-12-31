@@ -26,7 +26,7 @@ export class Street {
   keep(data, community = false) {
     const spot = data?.location?.latLng?.toJSON?.(); if (!spot) return null; // a rejected key gives photos without a position
     const id = data.location.pano; if (this.seen.has(id)) return this.seen.get(id);
-    const [x, y] = this.walls.toLocal(spot);
+    const [x, y] = this.walls.toLocal(spot); if (community && this.walls.building(x, y)) return null; // taken inside a shop
     const photo = { id, x, y, community, date: data.imageDate || '', street: data.location.shortDescription || data.location.description || '', links: (data.links || []).map((l) => l.pano), by: data.copyright };
     if (!community) this.walls.walkable(x, y);
     this.seen.set(id, photo); return photo;
@@ -69,6 +69,11 @@ export class Street {
     let next = null, best = 0.02; const { now } = this;
     for (const p of this.nextTo) { const a = p.x - now.x, b = p.y - now.y, l = a * a + b * b, t = ((x - now.x) * a + (y - now.y) * b) / l; if (l > 1 && l < 1600 && t > best && usable(p)) { best = t; next = p; } }
     return next || this.nextTo.find(usable) || null;
+  }
+  // The next photo in the direction the walker looks.
+  facing(x, y, heading) {
+    const h = (heading * Math.PI) / 180; let next = null, best = 1e9; for (const p of new Set([...this.nextTo, ...this.seen.values()])) { const a = p.x - x, b = p.y - y, l = Math.hypot(a, b); if (p === this.now || p.community || l > 30 || (a * Math.sin(h) + b * Math.cos(h)) / (l || 1) < 0.6 || (l >= best)) continue; if (this.nextTo.includes(p) || this.walls.clear(x, y, p.x, p.y)) { best = l; next = p; } }
+    return next;
   }
   // Where the picture is seen from. True up to 4 m beside the line between photos; beyond that it eases off,
   // because a photo taken too far away cannot show what the walker would see.

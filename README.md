@@ -14,7 +14,8 @@ The name is *far* + *volta* (βόλτα), Greek for an evening stroll.
 - **One photo is in charge.** The next one only fills places the first could not see, and takes over with a quick fade halfway.
 - **Always the newest.** The game asks Google live, so new photos appear without an update. Where Google has none, it uses visitors' photos and says so.
 - **The solid shapes come from open map data**, never from the photos. Google's terms forbid tracing Street View.
-- Without the tile service (see below) the game falls back to Google's own viewer, which jumps from photo to photo.
+- Without the tile service (see below) the game falls back to Google's own viewer, which jumps from photo to photo. Without a key, a second hidden viewer loads the next photo ahead of time.
+- **Light on old laptops.** It draws 30 pictures a second at 640 lines, only when something changes, and gets coarser by itself if the computer cannot keep up. Strong computers can choose **Sharp** in the menu.
 
 ## Run it
 
